@@ -145,6 +145,6 @@ OSRTT Mac 应用基本功能已完成，100ms 采样窗口可稳定生成 FULL/�
 ## 常用结果目录
 
 - 当前 Results 根目录：
-  `OSRTT/OSRTT Mac/OSRTT.MacApp/bin/Debug/net10.0/osx-arm64/Results`
+  `src/OSRTT.MacApp/bin/Debug/net10.0/osx-arm64/Results`
 - 最新有效结果：
   `024-RT-Built-in-Display-Main-120-Internal`（100ms 测试，extended gamma）

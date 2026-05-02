@@ -537,7 +537,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public string OverviewSecondaryHint => "Advanced analysis and diagnostics are available in the Results and Diagnostics tabs.";
     public string InputLagHint => "系统延迟流程不依赖 UE4 mac 测试程序，但需要继续按板卡协议补齐参数交互。";
     public string AboutSummary => "Open Source Response Time Tool for macOS, ported from the original Windows launcher structure.";
-    public string ProgramLinksSummary => "Use local packaging scripts for app/zip/dmg generation under OSRTT Mac/scripts/.";
+    public string ProgramLinksSummary => "Use local packaging scripts for app/zip/dmg generation under scripts/.";
     public bool HasInputLagResult => !string.IsNullOrWhiteSpace(InputLagResult);
     public bool HasProcessedRows => ProcessedRows.Count > 0;
     public bool HasBoardMessages => BoardMessages.Count > 0;

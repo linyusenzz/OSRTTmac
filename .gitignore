@@ -6,10 +6,13 @@
 *.dll
 *.pdb
 *.exe
+*.app
+*.dmg
 
 # IDE
 .vs/
 .vscode/
+.claude/
 *.suo
 *.user
 *.userosscache
@@ -26,10 +29,16 @@ packages/
 
 # Publish artifacts
 publish/
+dist/
 
 # Temp
 *.tmp
 *.log
+
+# Local legacy import dump. The repository now keeps source under src/,
+# docs/, assets/, and scripts/.
+/OSRTT/
+/reference/windows-launcher/
 
 # Large binaries and unrelated directories
 键/盘驱动/
@@ -45,11 +54,12 @@ OSRTT mac/
 
 # Hardware gerber files
 Hardware/
-OSRTT/Hardware/
 
 # UE4 project (too large)
-OSRTT/UE4 Project/
-OSRTT/UE4 Project 5.7 - 5/
+UE4 Project/
+UE4 Project 5.7 - 5/
+UE5 Project/
+UE5 Project*/
 
 # OSLTT (separate project)
 OSLTT/

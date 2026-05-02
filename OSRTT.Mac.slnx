@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/OSRTT.Core/OSRTT.Core.csproj" />
+  <Project Path="src/OSRTT.MacApp/OSRTT.MacApp.csproj" />
+</Solution>
