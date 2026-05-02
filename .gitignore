@@ -1,0 +1,55 @@
+# Build outputs
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.dll
+*.pdb
+*.exe
+
+# IDE
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# NuGet
+*.nupkg
+packages/
+
+# Publish artifacts
+publish/
+
+# Temp
+*.tmp
+*.log
+
+# Large binaries and unrelated directories
+键/盘驱动/
+MicroArchBench-main/
+OSRTT mac/
+键盘驱动/
+*.xlsm
+*.docx
+*.zip
+*.bin
+*.wav
+*.ico
+
+# Hardware gerber files
+Hardware/
+OSRTT/Hardware/
+
+# UE4 project (too large)
+OSRTT/UE4 Project/
+OSRTT/UE4 Project 5.7 - 5/
+
+# OSLTT (separate project)
+OSLTT/

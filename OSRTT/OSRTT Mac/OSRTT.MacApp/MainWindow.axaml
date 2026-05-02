@@ -1,0 +1,613 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:OSRTT.MacApp.Controls"
+        x:Class="OSRTT.MacApp.MainWindow"
+        Width="1400"
+        Height="900"
+        MinWidth="1200"
+        MinHeight="780"
+        Background="#F2F2F7"
+        Title="OSRTT macOS">
+  <Window.Resources>
+    <SolidColorBrush x:Key="PanelBg" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PanelAltBg" Color="#F5F5F7" />
+    <SolidColorBrush x:Key="BorderClr" Color="#D1D1D6" />
+    <SolidColorBrush x:Key="TextPrimary" Color="#1D1D1F" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#6E6E73" />
+    <SolidColorBrush x:Key="TextMuted" Color="#AEAEB2" />
+    <SolidColorBrush x:Key="Accent" Color="#007AFF" />
+    <SolidColorBrush x:Key="Success" Color="#34C759" />
+    <SolidColorBrush x:Key="Warning" Color="#FF9500" />
+    <SolidColorBrush x:Key="Error" Color="#FF3B30" />
+    <SolidColorBrush x:Key="HeaderBg" Color="#1C1C1E" />
+  </Window.Resources>
+
+  <DockPanel Margin="16">
+    <!-- 顶部标题栏 -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource HeaderBg}" 
+            CornerRadius="12" Padding="20,16" Margin="0,0,0,12">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+        <StackPanel Grid.Column="0" Spacing="4">
+          <TextBlock FontSize="24" FontWeight="Bold" Foreground="White" Text="OSRTT macOS" />
+          <TextBlock FontSize="13" Foreground="#999" Text="响应时间测试工具" />
+        </StackPanel>
+        <Button Grid.Column="1" Margin="8,0,0,0" Padding="12,8" 
+                Content="热图与图表" Click="LaunchGraphs_Click" 
+                IsEnabled="{Binding CanLaunchGraphs}" />
+        <Button Grid.Column="2" Margin="8,0,0,0" Padding="12,8" 
+                Content="导入结果" Click="UseResultsFolderAsImportSource_Click" 
+                IsEnabled="{Binding CanImportResults}" />
+        <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,8" 
+                Content="结果目录" Click="OpenResultsFolder_Click" 
+                IsEnabled="{Binding CanOpenResultsDirectory}" />
+      </Grid>
+    </Border>
+
+    <!-- 状态栏 -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource PanelAltBg}" 
+            CornerRadius="8" Padding="12,8" Margin="0,0,0,12">
+      <TextBlock FontSize="13" FontWeight="SemiBold" 
+                 Foreground="{StaticResource TextPrimary}" 
+                 Text="{Binding Status}" TextWrapping="Wrap" />
+    </Border>
+
+    <!-- Tab 控件 -->
+    <TabControl x:Name="MainTabControl">
+      <TabItem Header="概览">
+        <ScrollViewer>
+          <Grid Margin="8" ColumnDefinitions="380,*" RowDefinitions="Auto,Auto">
+            <!-- 左侧：设备连接 -->
+            <Border Grid.Row="0" Grid.Column="0" Margin="0,0,8,8"
+                    Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="12">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="设备状态" />
+                <TextBlock FontSize="13" Foreground="{StaticResource TextSecondary}" 
+                           Text="{Binding QuickStatus}" TextWrapping="Wrap" />
+                <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10">
+                  <StackPanel Spacing="4">
+                    <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Text="板卡摘要" />
+                    <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                               Text="{Binding BoardSummary}" TextWrapping="Wrap" />
+                    <TextBlock FontSize="11" Foreground="{StaticResource TextSecondary}" 
+                               Text="{Binding LatestBoardMessage}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+                <TextBlock IsVisible="{Binding NoPorts}" Foreground="{StaticResource Error}" 
+                           FontSize="12" Text="未检测到串口设备。请检查 USB 连接后点击刷新。" />
+                <StackPanel Spacing="8">
+                  <ComboBox MinHeight="36" ItemsSource="{Binding Ports}" 
+                            SelectedItem="{Binding SelectedPort}" />
+                  <Grid ColumnDefinitions="*,*,*">
+                    <Button Grid.Column="0" MinHeight="36" Content="刷新" 
+                            Click="RefreshPorts_Click" />
+                    <Button Grid.Column="1" MinHeight="36" Margin="4,0" Content="连接" 
+                            Click="Connect_Click" IsEnabled="{Binding CanConnect}"
+                            Background="{Binding ConnectButtonBackground}"
+                            Foreground="{Binding ConnectButtonForeground}" />
+                    <Button Grid.Column="2" MinHeight="36" Content="断开" 
+                            Click="Disconnect_Click" IsEnabled="{Binding CanDisconnect}"
+                            Background="{Binding DisconnectButtonBackground}"
+                            Foreground="{Binding DisconnectButtonForeground}" />
+                  </Grid>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- 右侧：显示器 -->
+            <Border Grid.Row="0" Grid.Column="1" Margin="8,0,0,8"
+                    Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="12">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="显示器" />
+                <ComboBox MinHeight="36" ItemsSource="{Binding Displays}" 
+                          SelectedValueBinding="{Binding Id}" 
+                          SelectedValue="{Binding SelectedDisplayId}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10">
+                  <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                             Text="{Binding SelectedDisplaySummary}" TextWrapping="Wrap" />
+                </Border>
+                <Button MinHeight="36" Content="刷新显示器列表" 
+                        Click="RefreshDisplays_Click" IsEnabled="{Binding CanRefreshMonitor}" />
+              </StackPanel>
+            </Border>
+
+            <!-- 左侧：测试控制 -->
+            <Border Grid.Row="1" Grid.Column="0" Margin="0,8,8,0"
+                    Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="12">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="测试控制" />
+                <Button Height="52" FontSize="18" FontWeight="Bold" 
+                        Classes="accent"
+                        Content="{Binding DashboardPrimaryAction}" 
+                        Click="StartTestWorkflow_Click" 
+                        IsEnabled="{Binding CanRunPrimaryWorkflow}" />
+                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto">
+                  <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" 
+                             Margin="0,0,8,0" Foreground="{StaticResource TextSecondary}" 
+                             Text="运行次数" />
+                  <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="10" 
+                                 Value="{Binding RunCount}" />
+                  <TextBlock Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" 
+                             Margin="12,0,8,0" Foreground="{StaticResource TextSecondary}" 
+                             Text="采样时长" />
+                  <ComboBox Grid.Row="0" Grid.Column="3" MinHeight="36" 
+                            ItemsSource="{Binding CaptureTimeChoices}" 
+                            SelectedIndex="{Binding CaptureTime}" />
+                  <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,8,8,0" 
+                             VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" 
+                             Text="VSync" />
+                  <CheckBox Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" 
+                            IsChecked="{Binding VSyncEnabled}" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Margin="12,8,8,0" 
+                             VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" 
+                             Text="FPS Limit" />
+                  <ComboBox Grid.Row="1" Grid.Column="3" Margin="0,8,0,0" MinHeight="36" 
+                            ItemsSource="{Binding FpsLimitChoices}" 
+                            SelectedIndex="{Binding FpsLimitIndex}" />
+                </Grid>
+                <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10">
+                  <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                             Text="{Binding WorkflowState}" TextWrapping="Wrap" />
+                </Border>
+                <Grid ColumnDefinitions="*,*">
+                  <Button Grid.Column="0" Margin="0,0,4,0" MinHeight="36" 
+                          Content="应用设置" Click="ApplyWorkflowSettings_Click" 
+                          IsEnabled="{Binding CanApplySettings}" />
+                  <Button Grid.Column="1" Margin="4,0,0,0" MinHeight="36" 
+                          Classes="success" Content="开始握手" 
+                          Click="StartTestWorkflow_Click" 
+                          IsEnabled="{Binding CanRunHandshake}" />
+                </Grid>
+                <Button MinHeight="36" Content="启动测试程序" 
+                        Click="LaunchTestApp_Click" 
+                        IsEnabled="{Binding CanShowLaunchTestProgram}" />
+              </StackPanel>
+            </Border>
+
+            <!-- 右侧：系统延迟 + 结果 + 诊断 -->
+            <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,8,0,0" Spacing="8">
+              <!-- 系统延迟 -->
+              <Border Background="{StaticResource PanelBg}" 
+                      BorderBrush="{StaticResource BorderClr}" 
+                      BorderThickness="1" CornerRadius="10" Padding="16">
+                <StackPanel Spacing="10">
+                  <TextBlock FontSize="16" FontWeight="Bold" 
+                             Foreground="{StaticResource TextPrimary}" Text="系统延迟" />
+                  <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10">
+                    <StackPanel Spacing="4">
+                      <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" 
+                                 Text="{Binding InputLagSettingsSummary}" TextWrapping="Wrap" />
+                      <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" 
+                                 Text="{Binding InputLagHint}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                  <Button Height="40" FontWeight="SemiBold" 
+                          Content="开始系统延迟测试" Click="StartInputLag_Click" 
+                          IsEnabled="{Binding CanStartInputLag}" />
+                  <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10"
+                          IsVisible="{Binding HasInputLagResult}">
+                    <Grid ColumnDefinitions="Auto,*">
+                      <TextBlock Grid.Column="0" Margin="0,0,8,0" FontSize="12" 
+                                 FontWeight="SemiBold" Foreground="{StaticResource Success}" 
+                                 Text="结果" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" FontSize="16" FontWeight="Bold" 
+                                 Foreground="{StaticResource Success}" 
+                                 Text="{Binding InputLagResult}" TextWrapping="Wrap" />
+                    </Grid>
+                  </Border>
+                </StackPanel>
+              </Border>
+
+              <!-- 结果摘要 -->
+              <Border Background="{StaticResource PanelBg}" 
+                      BorderBrush="{StaticResource BorderClr}" 
+                      BorderThickness="1" CornerRadius="10" Padding="16">
+                <StackPanel Spacing="10">
+                  <TextBlock FontSize="16" FontWeight="Bold" 
+                             Foreground="{StaticResource TextPrimary}" Text="结果摘要" />
+                  <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10">
+                    <StackPanel Spacing="4">
+                      <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                                 Text="{Binding ResultsSummary}" TextWrapping="Wrap" />
+                      <TextBlock FontSize="11" Foreground="{StaticResource TextSecondary}" 
+                                 Text="{Binding ResultsFolder}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                  <Grid ColumnDefinitions="*,*">
+                    <Button Grid.Column="0" Margin="0,0,4,0" MinHeight="36" 
+                            Content="创建结果目录" Click="CreateResultsFolder_Click" />
+                    <Button Grid.Column="1" Margin="4,0,0,0" MinHeight="36" 
+                            Content="导出示例 FULL CSV" 
+                            Click="ExportSampleProcessedResults_Click" 
+                            IsEnabled="{Binding CanExportSample}" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- 诊断 -->
+              <Border Background="{StaticResource PanelBg}" 
+                      BorderBrush="{StaticResource BorderClr}" 
+                      BorderThickness="1" CornerRadius="10" Padding="16">
+                <StackPanel Spacing="10">
+                  <TextBlock FontSize="16" FontWeight="Bold" 
+                             Foreground="{StaticResource TextPrimary}" Text="诊断摘要" />
+                  <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10">
+                    <StackPanel Spacing="6">
+                      <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                                 Text="{Binding DiagnosticsSummary}" TextWrapping="Wrap" />
+                      <TextBlock FontSize="11" Foreground="{StaticResource TextSecondary}" 
+                                 Text="{Binding TestAppAvailability}" TextWrapping="Wrap" />
+                      <Border Background="#FEE2E2" CornerRadius="4" Padding="8,6">
+                        <TextBlock FontSize="11" Foreground="{StaticResource Error}" 
+                                   Text="{Binding BoardLastError}" TextWrapping="Wrap" />
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="结果">
+        <ScrollViewer>
+          <StackPanel Margin="8" Spacing="8">
+            <!-- 导入结果 -->
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="导入结果" />
+                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" 
+                           Text="选择文件夹，刷新原始文件，然后解析选定文件或批量解析文件夹。" />
+                <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10">
+                  <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                             Text="{Binding ImportFolder}" TextWrapping="Wrap" />
+                </Border>
+                <WrapPanel>
+                  <Button MinHeight="36" Margin="0,0,8,8" Content="使用当前结果目录" 
+                          Click="UseResultsFolderAsImportSource_Click" 
+                          IsEnabled="{Binding CanUseImportSource}" />
+                  <Button MinHeight="36" Margin="0,0,8,8" Content="打开导入目录" 
+                          Click="OpenImportFolder_Click" 
+                          IsEnabled="{Binding CanOpenImportFolder}" />
+                  <Button MinHeight="36" Margin="0,0,8,8" Content="刷新文件" 
+                          Click="RefreshImportedFiles_Click" />
+                </WrapPanel>
+                <ComboBox MinHeight="36" ItemsSource="{Binding ImportedFiles}" 
+                          SelectedItem="{Binding SelectedImportedFile}" />
+                <WrapPanel>
+                  <Button MinHeight="36" Margin="0,0,8,8" Content="打开选定文件" 
+                          Click="OpenSelectedImportedFile_Click" 
+                          IsEnabled="{Binding CanOpenSelectedImported}" />
+                  <Button MinHeight="36" Margin="0,0,8,8" Content="解析选定文件" 
+                          Click="ParseSelectedImportedFile_Click" 
+                          IsEnabled="{Binding CanParseImportedFile}" />
+                  <Button MinHeight="36" Margin="0,0,8,8" Content="解析全部 RAW 文件" 
+                          Click="ParseAllRawFiles_Click" 
+                          IsEnabled="{Binding CanOpenImportFolder}" />
+                  <Button MinHeight="36" Margin="0,0,8,8" Content="在 Finder 显示" 
+                          Click="RevealLastSavedCsv_Click" 
+                          IsEnabled="{Binding HasLastSavedCsv}" />
+                </WrapPanel>
+                <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                           Text="{Binding ImportSummary}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <!-- 处理结果 -->
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="处理结果" />
+                <Border Background="{StaticResource PanelAltBg}" CornerRadius="6">
+                  <Grid ColumnDefinitions="140,80,80,80,80,80,80" Margin="10">
+                    <TextBlock Grid.Column="0" FontWeight="SemiBold" FontSize="11" 
+                               Foreground="{StaticResource TextSecondary}" Text="Transition" />
+                    <TextBlock Grid.Column="1" FontWeight="SemiBold" FontSize="11" 
+                               Foreground="{StaticResource TextSecondary}" Text="Complete" />
+                    <TextBlock Grid.Column="2" FontWeight="SemiBold" FontSize="11" 
+                               Foreground="{StaticResource TextSecondary}" Text="Initial" />
+                    <TextBlock Grid.Column="3" FontWeight="SemiBold" FontSize="11" 
+                               Foreground="{StaticResource TextSecondary}" Text="Perceived" />
+                    <TextBlock Grid.Column="4" FontWeight="SemiBold" FontSize="11" 
+                               Foreground="{StaticResource TextSecondary}" Text="Overshoot" />
+                    <TextBlock Grid.Column="5" FontWeight="SemiBold" FontSize="11" 
+                               Foreground="{StaticResource TextSecondary}" Text="VRR" />
+                    <TextBlock Grid.Column="6" FontWeight="SemiBold" FontSize="11" 
+                               Foreground="{StaticResource TextSecondary}" Text="Input Lag" />
+                  </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding ProcessedRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Padding="8,6" BorderBrush="{StaticResource BorderClr}" 
+                              BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="140,80,80,80,80,80,80">
+                          <TextBlock Grid.Column="0" Text="{Binding Transition}" FontSize="12" 
+                                     Foreground="{StaticResource TextPrimary}" />
+                          <TextBlock Grid.Column="1" Text="{Binding Complete}" FontSize="12" 
+                                     FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                          <TextBlock Grid.Column="2" Text="{Binding Initial}" FontSize="12" 
+                                     Foreground="{StaticResource TextPrimary}" />
+                          <TextBlock Grid.Column="3" Text="{Binding Perceived}" FontSize="12" 
+                                     Foreground="{StaticResource TextPrimary}" />
+                          <TextBlock Grid.Column="4" Text="{Binding Overshoot}" FontSize="12" 
+                                     Foreground="{StaticResource TextPrimary}" />
+                          <TextBlock Grid.Column="5" Text="{Binding Vrr}" FontSize="12" 
+                                     Foreground="{StaticResource TextPrimary}" />
+                          <TextBlock Grid.Column="6" Text="{Binding InputLag}" FontSize="12" 
+                                     Foreground="{StaticResource TextPrimary}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <!-- 热力图 -->
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="6x6 热力图 (Complete Response Time)" />
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <TextBlock Grid.Column="0" FontSize="11" Foreground="{StaticResource Success}" 
+                             FontWeight="SemiBold" Text="Fast" VerticalAlignment="Center" />
+                  <Border Grid.Column="1" Height="12" CornerRadius="3" Margin="8,0">
+                    <Border.Background>
+                      <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                        <GradientStop Color="#34C759" Offset="0" />
+                        <GradientStop Color="#007AFF" Offset="0.5" />
+                        <GradientStop Color="#FF3B30" Offset="1" />
+                      </LinearGradientBrush>
+                    </Border.Background>
+                  </Border>
+                  <TextBlock Grid.Column="2" FontSize="11" Foreground="{StaticResource Error}" 
+                             FontWeight="SemiBold" Text="Slow" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" 
+                           Text="{Binding HeatmapLegend}" TextWrapping="Wrap" />
+                <TextBlock FontSize="14" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="End RGB" 
+                           HorizontalAlignment="Center" />
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,*">
+                  <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,12,12" FontWeight="Bold" 
+                             Foreground="{StaticResource TextPrimary}" Text="Start RGB" />
+                  <ItemsControl Grid.Row="0" Grid.Column="1" ItemsSource="{Binding HeatmapColumns}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <UniformGrid Columns="6" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Margin="4" Padding="6">
+                          <TextBlock HorizontalAlignment="Center" FontWeight="Bold" 
+                                     Foreground="{StaticResource TextPrimary}" Text="{Binding Text}" />
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl Grid.Row="1" Grid.Column="0" ItemsSource="{Binding HeatmapRows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Margin="4" Padding="10,12">
+                          <TextBlock VerticalAlignment="Center" FontWeight="Bold" 
+                                     Foreground="{StaticResource TextPrimary}" Text="{Binding Text}" />
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl Grid.Row="1" Grid.Column="1" ItemsSource="{Binding HeatmapCells}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <UniformGrid Columns="6" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Margin="4" Padding="8" CornerRadius="6" 
+                                Background="{Binding BackgroundHex}">
+                          <StackPanel>
+                            <TextBlock HorizontalAlignment="Center" Foreground="White" 
+                                       FontSize="11" Text="{Binding Label}" />
+                            <TextBlock HorizontalAlignment="Center" FontWeight="Bold" 
+                                       Foreground="White" FontSize="13" Text="{Binding Value}" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- RAW 波形 -->
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="RAW 波形" />
+                <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                           Text="{Binding WaveformSummary}" TextWrapping="Wrap" />
+                <ComboBox MinHeight="36" ItemsSource="{Binding WaveformTransitions}" 
+                          SelectedItem="{Binding SelectedWaveformTransition}" 
+                          IsVisible="{Binding HasWaveformPlot}" />
+                <controls:WaveformPlot Points="{Binding WaveformPlotPoints}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="诊断">
+        <ScrollViewer>
+          <StackPanel Margin="8" Spacing="8">
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="板卡命令" />
+                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" 
+                           Text="发送核心命令或输入手动串口命令进行板卡调试。" />
+                <ItemsControl ItemsSource="{Binding CoreBoardCommands}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Margin="0,0,8,8" MinHeight="36" Content="{Binding Label}" 
+                              Click="CoreBoardCommand_Click"
+                              IsEnabled="{Binding $parent[Window].DataContext.CanSendBoardCommand}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Grid.Column="0" Height="36" Watermark="手动串口命令" 
+                           Text="{Binding ManualCommand}" />
+                  <Button Grid.Column="1" MinHeight="36" Margin="8,0,0,0" Content="发送" 
+                          Click="SendManualCommand_Click" 
+                          IsEnabled="{Binding CanSendBoardCommand}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="设备日志" />
+                <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10">
+                  <StackPanel Spacing="4">
+                    <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                               Text="{Binding BoardSummary}" TextWrapping="Wrap" />
+                    <TextBlock FontSize="11" Foreground="{StaticResource Error}" 
+                               Text="{Binding BoardLastError}" TextWrapping="Wrap" />
+                    <TextBlock FontSize="11" Foreground="{StaticResource TextSecondary}" 
+                               Text="{Binding LatestBoardMessage}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+                <ItemsControl ItemsSource="{Binding BoardMessages}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Margin="0,0,0,6" Background="{StaticResource PanelAltBg}" 
+                              CornerRadius="6" Padding="8">
+                        <TextBlock FontSize="11" Foreground="{StaticResource TextPrimary}" 
+                                   Text="{Binding}" TextWrapping="Wrap" />
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="设置">
+        <ScrollViewer>
+          <StackPanel Margin="8" Spacing="8">
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="处理选项" />
+                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" 
+                           Text="调整解析器平滑和后处理选项。" />
+                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto">
+                  <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" 
+                             Margin="0,0,8,0" Foreground="{StaticResource TextSecondary}" 
+                             Text="移动平均" />
+                  <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="50" 
+                                 Value="{Binding MovingAverageSize}" />
+                  <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" 
+                             Margin="0,10,8,0" Foreground="{StaticResource TextSecondary}" 
+                             Text="闪烁剔除" />
+                  <CheckBox Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" 
+                            IsChecked="{Binding FlickerCulling}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="测试程序" />
+                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" 
+                           Text="macOS 测试应用程序路径：" />
+                <TextBox Height="36" Text="{Binding TestAppPath}" 
+                         Watermark="测试程序可执行文件路径" />
+                <Border Background="{StaticResource PanelAltBg}" CornerRadius="6" Padding="10">
+                  <TextBlock FontSize="11" Foreground="{StaticResource TextPrimary}" 
+                             Text="{Binding TestAppAvailability}" TextWrapping="Wrap" />
+                </Border>
+                <Button MinHeight="36" Content="浏览测试程序..." Click="BrowseTestApp_Click" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="关于">
+        <ScrollViewer>
+          <StackPanel Margin="8" Spacing="8">
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="关于 OSRTT macOS" />
+                <TextBlock FontSize="14" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" 
+                           Text="{Binding AppVersionSummary}" />
+                <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                           Text="{Binding AboutSummary}" TextWrapping="Wrap" />
+                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" 
+                           Text="{Binding HelpSummary}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <Border Background="{StaticResource PanelBg}" 
+                    BorderBrush="{StaticResource BorderClr}" 
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontSize="16" FontWeight="Bold" 
+                           Foreground="{StaticResource TextPrimary}" Text="资源" />
+                <TextBlock FontSize="12" Foreground="{StaticResource TextPrimary}" 
+                           Text="{Binding ProgramLinksSummary}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>
